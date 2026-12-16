@@ -50,3 +50,15 @@ variable "single_nat_gateway" {
   type        = bool
   default     = false
 }
+
+variable "db_instance_class" {
+  description = "RDS instance class"
+  type        = string
+  default     = "db.t3.micro"
+}
+
+variable "db_engine_version" {
+  description = "RDS PostgreSQL version"
+  type        = string
+  default     = "16.4"
+}

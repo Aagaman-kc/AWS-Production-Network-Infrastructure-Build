@@ -37,3 +37,9 @@ output "private_route_table_ids" {
   description = "IDs of the private route tables"
   value       = aws_route_table.private[*].id
 }
+output "sg_alb_id" { value = aws_security_group.alb.id }
+output "sg_app_id" { value = aws_security_group.app.id }
+output "sg_db_id" { value = aws_security_group.db.id }
+
+output "nacl_public_id" { value = aws_network_acl.public.id }
+output "nacl_private_id" { value = aws_network_acl.private.id }
