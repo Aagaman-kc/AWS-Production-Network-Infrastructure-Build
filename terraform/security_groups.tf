@@ -17,13 +17,6 @@ resource "aws_security_group" "alb" {
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
-  egress {
-    description = "forward traffic to app tier on app port"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
   tags = merge(local.common_tags, {
     Name = "${var.project_name}-alb-sg"
     Tier = "alb"
@@ -36,13 +29,6 @@ resource "aws_security_group" "app" {
   description = "App SG  accepts traffic from ALB SG only"
   vpc_id      = aws_vpc.main.id
 
-  ingress {
-    description = "App port from ALB"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-  }
-
   # App reaches the internet only via NAT (already provisioned)
   egress {
     description = "HTTPS outbound via NAT"
@@ -50,13 +36,6 @@ resource "aws_security_group" "app" {
     to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  egress {
-    description = "DB access in the same VPC"
-    from_port   = 5432
-    to_port     = 5432
-    protocol    = "tcp"
   }
 
   tags = merge(local.common_tags, {
@@ -71,13 +50,6 @@ resource "aws_security_group" "db" {
   name        = "${var.project_name}-db-sg"
   description = "DB SG accepts PostgreSQL from App SG only"
   vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description = "PostgreSQL from App SG"
-    from_port   = 5432
-    to_port     = 5432
-    protocol    = "tcp"
-  }
 
   # Minimal egress — RDS needs outbound for backups/KMS/updates.
   # For a lab, allow HTTPS to the internet (via NAT from a private subnet).
@@ -109,5 +81,21 @@ resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
   referenced_security_group_id = aws_security_group.alb.id
   from_port                    = 8080
   to_port                      = 8080
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_egress_rule" "app_to_db" {
+  security_group_id            = aws_security_group.app.id
+  referenced_security_group_id = aws_security_group.db.id
+  from_port                    = 5432
+  to_port                      = 5432
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
+  security_group_id            = aws_security_group.db.id
+  referenced_security_group_id = aws_security_group.app.id
+  from_port                    = 5432
+  to_port                      = 5432
   ip_protocol                  = "tcp"
 }
